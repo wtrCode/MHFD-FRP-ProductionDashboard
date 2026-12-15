@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MHFD | Flood Risk Program</title>
+  <script type="module" src="https://js.arcgis.com/5.1/"></script>
+  <link rel="stylesheet" href="./app/styles.css?v=20261215">
+</head>
+<body>
+  <a class="skip" href="#filters">Skip to dashboard controls</a>
+  <header>
+    <!-- Keep the logo, divider, and title together as one horizontal brand lockup. -->
+    <div class="header-brand">
+      <img class="brand" src="./app/assets/mhfd-logo.png" alt="Mile High Flood District logo">
+      <span class="brand-divider" aria-hidden="true"></span>
+      <span class="subtitle">Flood Risk Program</span>
+    </div>
+    <nav class="header-links" aria-label="MHFD resources">
+      <a class="header-home" href="https://www.mhfd.org/" target="_blank" rel="noopener noreferrer">Home</a>
+      <a class="header-confluence" href="https://confluence.mhfd.org/login" target="_blank" rel="noopener noreferrer">Confluence</a>
+      <!-- Replace this disabled button with a link when the Model Access URL is available. -->
+      <button class="header-model" disabled title="Model Access link coming soon">Model Access</button>
+      <a class="header-data" href="https://www.mhfd.org/maps-data" target="_blank" rel="noopener noreferrer">Maps &amp; Data</a>
+    </nav>
+  </header>
+  <main>
+    <!-- The sidebar is populated from hosted-layer queries in main.js. -->
+    <aside id="filters" tabindex="-1" aria-label="Filters and summary">
+      <div class="eyebrow" id="mode">CONNECTING…</div>
+      <h1>Production Tracker</h1><p class="muted">Explore projects and track progress.</p>
+      <div id="status" role="status" aria-live="polite">Loading ArcGIS SDK…</div>
+      <button id="retry" hidden>Retry loading</button>
+      <div id="overlay-warnings" class="overlay-warnings" role="alert" hidden></div>
+      <label for="search">Project name</label><input id="search" type="search" placeholder="Search projects…" maxlength="100">
+      <p class="search-hint">Select a result, or press Enter when one project matches.</p><label for="status-filter">Status</label><select id="status-filter"><option value="">All statuses</option></select>
+      <label class="check"><input id="extent-only" type="checkbox"> Only in current map extent</label>
+      <div class="metrics"><div><strong id="total">—</strong><span>Matching projects</span></div><div><strong id="active">—</strong><span>Active projects</span></div></div>
+      <section aria-labelledby="chart-title"><h2 id="chart-title">Projects by status</h2><div id="chart"></div></section>
+      <section aria-labelledby="list-title"><div class="section-head"><h2 id="list-title">Projects</h2><button id="refresh">Refresh</button></div>
+        <p id="list-note" class="muted">Select a project to zoom to it.</p><ul id="results"></ul>
+      </section>
+      <p class="muted source" id="source">Connecting to the configured data source…</p>
+    </aside>
+    <section class="map-panel" aria-label="Interactive project map">
+      <!-- Both views share one map; the scene is initialized on first use. -->
+      <arcgis-map id="map">
+        <arcgis-zoom slot="top-left"></arcgis-zoom><arcgis-home slot="top-left"></arcgis-home>
+        <arcgis-expand slot="top-right" expand-tooltip="Layers" collapse-tooltip="Close layers"><arcgis-layer-list></arcgis-layer-list></arcgis-expand>
+        <arcgis-expand slot="top-right" expand-tooltip="Legend" collapse-tooltip="Close legend"><arcgis-legend></arcgis-legend></arcgis-expand>
+        <arcgis-expand slot="top-right" expand-icon="basemap" expand-tooltip="Basemap" collapse-tooltip="Close basemap"><div class="basemap-control"><label for="basemap-select">Basemap</label><select id="basemap-select" disabled><option value="topographic">Topographic</option><option value="aerial">Aerial imagery</option></select></div></arcgis-expand>
+      </arcgis-map>
+      <arcgis-scene id="scene" hidden quality-profile="medium">
+        <arcgis-zoom slot="top-left"></arcgis-zoom><arcgis-navigation-toggle slot="top-left"></arcgis-navigation-toggle>
+        <arcgis-expand slot="top-right" expand-tooltip="Layers" collapse-tooltip="Close layers"><arcgis-layer-list></arcgis-layer-list></arcgis-expand>
+        <arcgis-expand slot="top-right" expand-tooltip="Legend" collapse-tooltip="Close legend"><arcgis-legend></arcgis-legend></arcgis-expand>
+        <arcgis-expand slot="top-right" expand-icon="basemap" expand-tooltip="Basemap" collapse-tooltip="Close basemap"><div class="basemap-control"><label for="scene-basemap-select">Basemap</label><select id="scene-basemap-select" disabled><option value="topographic">Topographic</option><option value="aerial">Aerial imagery</option></select></div></arcgis-expand>
+      </arcgis-scene>
+      <div class="map-actions" role="group" aria-label="Map actions">
+        <button id="toggle-3d" disabled aria-pressed="false" title="Switch between 2D map and 3D terrain">3D terrain</button>
+        <button id="save" title="Save filters, basemap, and map position in this browser">Save my view</button>
+        <button id="reset" title="Clear saved map settings and restore the default view">Reset</button>
+      </div>
+      <div class="map-tag" id="map-tag">2D overview • Click a project to explore</div>
+      <!-- The panel controller swaps the accessible card face and populates the selected feature. -->
+      <section id="project-panel" class="project-panel" hidden aria-label="Selected project">
+        <button id="project-close" class="project-close" aria-label="Close project card">×</button>
+        <div id="project-flipper" class="project-flipper">
+          <div id="project-front" class="project-face project-front">
+            <div class="project-art" aria-hidden="true"><div class="terrain-line terrain-one"></div><div class="terrain-line terrain-two"></div><span class="project-pin">◎</span><span class="art-caption">PROJECT SPOTLIGHT</span></div>
+            <div class="project-front-body"><div id="project-badge" class="project-badge"></div><h2 id="project-name"></h2><p id="project-summary"></p>
+              <div class="card-facts"><div><span>Project ID</span><strong id="project-id"></strong></div></div>
+              <button id="project-open" class="primary-button">Open project dashboard ↻</button>
+            </div>
+          </div>
+          <div id="project-back" class="project-face project-back" aria-hidden="true" inert>
+            <div class="dashboard-top"><button id="project-back-button" class="text-button">↶ Summary card</button><span class="eyebrow">PROJECT DASHBOARD</span></div>
+            <h2 id="dashboard-name" tabindex="-1"></h2>
+            <nav class="project-tabs" aria-label="Project dashboard sections"><button id="tab-overview" aria-pressed="true">Overview</button><button id="tab-schedule" aria-pressed="false">Schedule</button></nav>
+            <div id="pane-overview" class="project-pane"><h3>Project Overview</h3><dl id="detail-fields" class="detail-fields"></dl></div>
+            <div id="pane-schedule" class="project-pane" hidden><h3 id="schedule-heading">Project Schedule</h3><div class="schedule-table-wrap"><table class="schedule-table" aria-labelledby="schedule-heading"><thead><tr><th scope="col">Milestone</th><th scope="col">Date</th></tr></thead><tbody id="schedule-rows"></tbody></table></div></div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+  <!-- Edit the welcome text and replace contact placeholders before publishing. -->
+  <dialog id="welcome-dialog" class="welcome-dialog" aria-labelledby="welcome-title">
+    <h2 id="welcome-title" tabindex="-1" autofocus>Welcome to the Flood Risk Program</h2>
+    <h3>Our mission</h3>
+    <p>The Mile High Flood District (MHFD) Flood Risk Program will establish a consistent, Districtwide approach for evaluating flood hazards and their impacts on people, property, and infrastructure. The Program shifts from traditional binary floodplain mapping toward a graduated, people-centric assessment of flood risk, including riverine and pluvial flooding. By 2029, MHFD plans to develop Districtwide existing-condition hazard and risk information to support risk communication, project prioritization, and Capital Improvement Program (CIP) decisions. The Program will help evaluate projects based on risk reduction and investment while providing an ongoing framework that can be updated as conditions change.</p>
+    <h3>Use of information</h3>
+    <p>Information in this application is provided for informational and planning purposes only. It may be preliminary, incomplete, or subject to change. It is not a substitute for site-specific engineering, regulatory determinations, or professional advice. Verify information with the appropriate agency before making decisions. Do not use this application for emergency response or real-time flood warnings.</p>
+    <h3>Contact information</h3>
+    <p>For questions about the program, project information, or this dashboard, contact the Flood Risk Program team.</p>
+    <dl class="welcome-contact">
+      <dt>Email</dt><dd>[Add program email address]</dd>
+      <dt>Phone</dt><dd>[Add program phone number]</dd>
+      <dt>Website</dt><dd>[Add program website]</dd>
+    </dl>
+    <p id="welcome-error" class="welcome-error" role="alert" hidden></p>
+    <div class="welcome-actions">
+      <button id="welcome-continue">Continue to map</button>
+      <button id="welcome-dismiss">Do not show this message again</button>
+    </div>
+  </dialog>
+  <script type="module" src="./app/main.js?v=20261215-5"></script>
+</body></html>

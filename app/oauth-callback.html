@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ArcGIS sign-in</title></head>
+<body>
+  <p id="status">Completing sign-in...</p>
+  <script>
+    // Forward the authorization response to the ArcGIS SDK in the opening dashboard.
+    if (window.opener && window.location.search) {
+      window.opener.dispatchEvent(new CustomEvent("arcgis:auth:location:search", { detail: window.location.search }));
+      window.close();
+    } else {
+      document.getElementById("status").textContent = "Unable to complete sign-in. Close this window and retry from the dashboard.";
+    }
+  </script>
+</body>
+</html>
